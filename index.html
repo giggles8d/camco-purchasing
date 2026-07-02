@@ -35,7 +35,19 @@ td.item{white-space:normal;max-width:320px}
 .auto.done{color:var(--open);font-style:normal}
 a{color:var(--accent)}
 footer{padding:10px 24px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
+.hubbar{background:#161a29;color:#e8eaf2;padding:6px 24px;font-size:12px;display:flex;gap:14px;align-items:center}
+.hubbar a{color:#9ecbff;text-decoration:none;font-weight:600}
+@media (max-width:760px){
+  header{padding:12px 14px;gap:10px}
+  .cards{margin-left:0;width:100%}
+  .card{min-width:70px;padding:6px 10px}
+  .card .n{font-size:17px}
+  .controls{padding:10px 14px}
+  input[type=search]{min-width:150px;flex:1}
+  .wrap{max-height:none}
+}
 </style></head><body>
+<div class="hubbar"><a href="https://camco-hub.netlify.app">&#8962; CAMCO Hub</a><span>Purchasing</span></div>
 <div id="gate" style="position:fixed;inset:0;background:#0b1220;display:flex;align-items:center;justify-content:center;z-index:9999;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">
   <div style="background:#fff;color:#1c2330;padding:28px 26px;border-radius:14px;width:320px;box-shadow:0 12px 44px rgba(0,0,0,.5)">
     <div style="font-size:18px;font-weight:700;margin-bottom:4px">CAMCO Purchasing</div>

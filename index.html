@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camco Purchasing - PR Review Dashboard</title>
+<style>
+:root{--bg:#ffffff;--panel:#f5f7fa;--line:#d8dee4;--txt:#000000;--mut:#5c6b7a;--accent:#1565c0;--open:#1a7f37;--hold:#cf222e;--asap:#9a6700;}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;font-weight:600}
+.sub{color:var(--mut);font-size:12px}
+.cards{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:90px}
+.card .n{font-size:22px;font-weight:700}.card .l{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.card.open .n{color:var(--open)}.card.hold .n{color:var(--hold)}.card.asap .n{color:var(--asap)}
+.controls{padding:12px 24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+input[type=search],select{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:7px 10px;font-size:13px}
+input[type=search]{min-width:260px}
+.wrap{overflow:auto;max-height:calc(100vh - 150px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{position:sticky;top:0;background:#eef1f5;cursor:pointer;user-select:none;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
+th:hover{color:var(--txt)}
+tr:hover td{background:#f0f3f7}
+td.item{white-space:normal;max-width:320px}
+.pr{font-weight:700;color:var(--accent)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;border:1px solid var(--line)}
+.s-open{color:var(--open);border-color:var(--open)}
+.s-quote,.s-approval,.s-crib,.s-pending{color:var(--accent);border-color:var(--accent)}
+.s-ordered{color:#a371f7;border-color:#a371f7}
+.flag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin-right:4px}
+.f-hold{background:rgba(248,81,73,.15);color:var(--hold)}
+.f-asap{background:rgba(210,153,34,.15);color:var(--asap)}
+.auto{color:var(--mut);font-style:italic}
+.auto.done{color:var(--open);font-style:normal}
+a{color:var(--accent)}
+footer{padding:10px 24px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
+</style></head><body>
+<div id="gate" style="position:fixed;inset:0;background:#0b1220;display:flex;align-items:center;justify-content:center;z-index:9999;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">
+  <div style="background:#fff;color:#1c2330;padding:28px 26px;border-radius:14px;width:320px;box-shadow:0 12px 44px rgba(0,0,0,.5)">
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">CAMCO Purchasing</div>
+    <div style="font-size:12px;color:#6b7280;margin-bottom:16px">Enter the password to view.</div>
+    <input id="gatePw" type="password" placeholder="Password" style="width:100%;padding:9px 11px;border:1px solid #cbd2dc;border-radius:8px;font:inherit;margin-bottom:10px">
+    <button id="gateBtn" style="width:100%;padding:9px;border:none;border-radius:8px;background:#1f6feb;color:#fff;font:inherit;font-weight:600;cursor:pointer">View dashboard</button>
+    <div id="gateMsg" style="font-size:12px;color:#c0392b;margin-top:8px;min-height:14px"></div>
+  </div>
+</div>
+<header>
+  <div><h1>Camco Purchasing &mdash; PR Review Dashboard</h1>
+  <div class="sub">Active purchase-request pipeline &middot; <span id="generated"></span></div></div>
+  <div class="cards">
+    <div class="card"><div class="n" id="cTotal">&ndash;</div><div class="l">Active PRs</div></div>
+    <div class="card open"><div class="n" id="cOpen">&ndash;</div><div class="l">Just In (Open)</div></div>
+    <div class="card hold"><div class="n" id="cHold">&ndash;</div><div class="l">Holding Prod.</div></div>
+    <div class="card asap"><div class="n" id="cAsap">&ndash;</div><div class="l">ASAP</div></div>
+  </div>
+</header>
+<div class="controls">
+  <input type="search" id="q" placeholder="Search PR#, item, mfg part, initiator, vendor, QRN...">
+  <select id="statusFilter"><option value="">All statuses</option></select>
+  <label class="sub"><input type="checkbox" id="holdOnly"> Holding production only</label>
+  <label class="sub"><input type="checkbox" id="asapOnly"> ASAP only</label>
+  <span class="sub" id="count"></span>
+</div>
+<div class="wrap"><table id="t"><thead><tr>
+  <th data-k="PRNum">PR#</th><th data-k="Requested">Requested</th><th data-k="Status">Status</th>
+  <th data-k="Item">Item / Description</th><th data-k="Manufacturer">Mfg / Part #</th>
+  <th data-k="Qty">Qty</th><th data-k="QRN">QRN</th><th data-k="SO">SO#</th>
+  <th data-k="Vendor">Vendor / Recommended</th><th data-k="Initiator">Initiator</th>
+  <th data-k="AssignedTo">Assigned</th><th data-k="auto">Automation</th>
+</tr></thead><tbody></tbody></table></div>
+<footer>Read-only view of CamcoDB &middot; Purchasing_PurchaseRequests. The automation never approves a PO or places an order &mdash; those stay a human decision. &middot; <a href="https://camco-hub.netlify.app">Back to Hub</a></footer>
+
+<script type="text/plain" id="appsrc">
+const PAYLOAD = window.PURCHASING_DATA;
+const DATA = PAYLOAD.prs || [];
+const RES  = PAYLOAD.results || {};
+document.getElementById('generated').textContent = 'generated ' + (PAYLOAD.generatedAt || '');
+document.getElementById('cTotal').textContent = DATA.length;
+document.getElementById('cOpen').textContent  = DATA.filter(r=>r.Status==='1. Open').length;
+document.getElementById('cHold').textContent  = DATA.filter(r=>r.HoldsProd).length;
+document.getElementById('cAsap').textContent  = DATA.filter(r=>/y/i.test(r.ASAP||'')).length;
+const tbody = document.querySelector('#t tbody');
+const sf = document.getElementById('statusFilter');
+[...new Set(DATA.map(r=>r.Status))].sort().forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;sf.appendChild(o);});
+let sortK='PRNum', sortDir=-1;
+function statusClass(s){s=(s||'').toLowerCase();
+  if(s.includes('open'))return's-open';if(s.includes('quote'))return's-quote';
+  if(s.includes('approval'))return's-approval';if(s.includes('crib'))return's-crib';
+  if(s.includes('pending'))return's-pending';if(s.includes('ordered'))return's-ordered';return'';}
+function esc(x){return(x==null?'':String(x)).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function autoCell(pr){const r=RES&&RES[pr];if(!r)return'<span class="auto">awaiting run</span>';
+  const sv=r.savings?(' &middot; '+esc(r.savings)):'';return '<span class="auto done">'+esc(r.status||'processed')+sv+'</span>';}
+function render(){
+  const q=document.getElementById('q').value.toLowerCase().trim();
+  const fs=sf.value, ho=document.getElementById('holdOnly').checked, ao=document.getElementById('asapOnly').checked;
+  let rows=DATA.filter(r=>{
+    if(fs&&r.Status!==fs)return false;
+    if(ho&&!r.HoldsProd)return false;
+    if(ao&&!/y/i.test(r.ASAP||''))return false;
+    if(q){const blob=[r.PRNum,r.Item,r.Descr,r.Manufacturer,r.MfgPN,r.Initiator,r.Vendor,r.RecVendor,r.QRN,r.SO].join(' ').toLowerCase();if(!blob.includes(q))return false;}
+    return true;});
+  rows.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(sortK==='PRNum'){x=+x;y=+y;}else{x=(x||'').toString();y=(y||'').toString();}return x<y?-1*sortDir:x>y?sortDir:0;});
+  document.getElementById('count').textContent=rows.length+' shown';
+  tbody.innerHTML=rows.map(r=>{
+    const flags=(r.HoldsProd?'<span class="flag f-hold">HOLDS PROD</span>':'')+(/y/i.test(r.ASAP||'')?'<span class="flag f-asap">ASAP</span>':'');
+    const item=esc(r.Item||r.Descr||'')+(r.Descr&&r.Item&&r.Descr!==r.Item?'<div class="sub">'+esc(r.Descr)+'</div>':'');
+    const mfg=esc(r.Manufacturer)+(r.MfgPN?'<div class="sub">'+esc(r.MfgPN)+'</div>':'');
+    const ven=esc(r.Vendor)+(r.RecVendor&&r.RecVendor!==r.Vendor?'<div class="sub">rec: '+esc(r.RecVendor)+'</div>':'');
+    return '<tr><td><span class="pr">'+r.PRNum+'</span><br>'+flags+'</td>'+
+      '<td>'+esc(r.Requested)+'</td>'+
+      '<td><span class="badge '+statusClass(r.Status)+'">'+esc(r.Status)+'</span></td>'+
+      '<td class="item">'+item+'</td><td>'+mfg+'</td>'+
+      '<td>'+esc(r.Qty)+'</td><td>'+esc(r.QRN)+'</td><td>'+esc(r.SO)+'</td>'+
+      '<td>'+ven+'</td><td>'+esc(r.Initiator)+'</td><td>'+esc(r.AssignedTo)+'</td>'+
+      '<td>'+autoCell(r.PRNum)+'</td></tr>';}).join('');
+}
+document.querySelectorAll('th[data-k]').forEach(th=>th.addEventListener('click',()=>{
+  const k=th.dataset.k;if(k==='auto')return;if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=1;}render();}));
+['q','statusFilter','holdOnly','asapOnly'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+render();
+</script>
+
+<script>
+async function decryptData(b64,password){
+  const raw=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
+  const salt=raw.slice(0,16),iv=raw.slice(16,32),ct=raw.slice(32);
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-CBC',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-CBC',iv},key,ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+let PW=null;
+async function fetchAndShow(showErr){
+  try{
+    const r=await fetch('https://raw.githubusercontent.com/giggles8d/camco-data/main/purchasing_data.enc?_='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const b64=await r.text();
+    window.PURCHASING_DATA=await decryptData(b64,PW);
+    document.getElementById('gate').style.display='none';
+    if(!window.__appStarted){
+      window.__appStarted=true;
+      const s=document.createElement('script');
+      s.textContent=document.getElementById('appsrc').textContent;
+      document.body.appendChild(s);
+    }
+    return true;
+  }catch(e){
+    if(showErr){document.getElementById('gateMsg').textContent='Wrong password or data unavailable.';}
+    return false;
+  }
+}
+async function doLogin(){
+  PW=document.getElementById('gatePw').value;
+  document.getElementById('gateMsg').textContent='Checking...';
+  const ok=await fetchAndShow(true);
+  if(ok){try{sessionStorage.setItem('camcoPw',PW);}catch(e){}}
+}
+document.getElementById('gateBtn').onclick=doLogin;
+document.getElementById('gatePw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+(function(){
+  let sp=null; try{sp=sessionStorage.getItem('camcoPw');}catch(e){}
+  if(sp){PW=sp;fetchAndShow(false).then(ok=>{if(!ok)document.getElementById('gate').style.display='flex';});}
+})();
+</script>
+</body></html>
